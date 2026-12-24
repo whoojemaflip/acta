@@ -11,6 +11,7 @@ require_relative "acta/event"
 require_relative "acta/schema"
 require_relative "acta/record"
 require_relative "acta/adapters"
+require_relative "acta/integrity"
 require_relative "acta/events_query"
 require_relative "acta/handler"
 require_relative "acta/projection"
@@ -51,11 +52,9 @@ module Acta
     event.actor = actor if actor
     raise MissingActor, "No actor for emit of #{event.event_type} (set Acta::Current.actor or pass actor:)" if event.actor.nil?
 
-    assert_version!(event, if_version) unless if_version.nil?
-
     ActiveSupport::Notifications.instrument("acta.event_emitted", event:, event_type: event.event_type) do
       Record.transaction(requires_new: true) do
-        record = adapter.insert_event(record_attributes_for(event))
+        record = adapter.insert_event(record_attributes_for(event), if_version:)
         event.recorded_at = record.recorded_at
         dispatch(event, kind: :projection)
       end
@@ -171,7 +170,16 @@ module Acta
     upcaster_registry.clear!
   end
 
-  def self.rebuild!
+  def self.rebuild!(verify: false)
+    return replay! unless verify
+
+    Integrity.snapshot do
+      Integrity::Scan.new.verify!
+      replay!
+    end
+  end
+
+  def self.replay!
     Projection.applying! { truncate_projections! }
     context = Upcaster::Context.new
     Record.order(:id).find_each do |record|
@@ -184,6 +192,8 @@ module Acta
       raise ReplayError.new(record:, original: e)
     end
   end
+
+  private_class_method :replay!
 
   # Truncate all projections in FK-safe order. Wrapped in `Projection.applying!`
   # by `rebuild!` so projection-managed AR models (`acta_managed!`) accept the
@@ -281,23 +291,6 @@ module Acta
       .where(stream_type: stream_type.to_s, stream_key: stream_key)
       .maximum(:stream_sequence) || 0
   end
-
-  def self.assert_version!(event, expected)
-    if event.stream_type.nil? || event.stream_key.nil?
-      raise ArgumentError, "if_version requires the event to declare a stream"
-    end
-
-    actual = version_of(stream_type: event.stream_type, stream_key: event.stream_key)
-    return if actual == expected
-
-    raise VersionConflict.new(
-      stream_type: event.stream_type,
-      stream_key: event.stream_key,
-      expected_version: expected,
-      actual_version: actual
-    )
-  end
-  private_class_method :assert_version!
 
   def self.events
     EventsQuery.new(adapter.fetch_records)

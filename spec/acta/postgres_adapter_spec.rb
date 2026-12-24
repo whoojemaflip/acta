@@ -80,6 +80,29 @@ RSpec.describe Acta::Adapters::Postgres do
   end
 
   describe "genuine concurrent writers" do
+    it "verifies signed JSONB, backfilled and concurrent appends across reloads" do
+      original = Acta.integrity
+      Acta.emit(event_class.new(book_id: "shared", new_name: "legacy"))
+      Acta.configure_integrity(signing_key: OpenSSL::PKey.generate_key("ED25519").private_to_pem)
+      expect(Acta::Integrity::Scan.new.backfill![:unsigned]).to eq(1)
+      actor_with_metadata = Acta::Actor.new(type: "user", id: 12, metadata: {
+        long_name: { z: 2**62, a: [ 1.2e-7, "λ", true ] }, b: nil
+      })
+      Acta.emit(event_class.new(book_id: "shared", new_name: "signed"), actor: actor_with_metadata, if_version: 1)
+      writers = 5.times.map do |i|
+        Thread.new do
+          ActiveRecord::Base.connection_pool.with_connection do
+            Acta.emit(event_class.new(book_id: "shared", new_name: i.to_s), actor: actor_with_metadata)
+          end
+        end
+      end
+      writers.each(&:value)
+      expect(Acta.verify![:verified]).to eq(7)
+      expect(Acta.verify_stream!(type: :book, key: "shared")[:verified]).to eq(7)
+    ensure
+      Acta.instance_variable_set(:@integrity, original)
+    end
+
     it "serialises writes to the same stream via advisory locks — no duplicates, no missing sequences" do
       concurrency = 10
       threads = []

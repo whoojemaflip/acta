@@ -1,0 +1,9 @@
+class AddSignatureToActaEvents < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  def up
+    add_column :events, :signature, :text unless column_exists?(:events, :signature)
+  end
+
+  def down
+    raise ActiveRecord::IrreversibleMigration, "Dropping signatures would destroy evidence"
+  end
+end
