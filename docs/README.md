@@ -17,6 +17,9 @@ end-to-end code and the trade-offs that come with each choice.
   `Acta.rebuild!` stays faithful across migrations. Covers renames,
   fan-outs, drops, stateful context, and the mid-deploy reactor
   edge case.
+- [**Event signatures and historical backfill**](event_integrity.md) —
+  upgrade an existing database, sign events, rotate keys and verify a
+  restored copy independently.
 
 ## Patterns coming later
 

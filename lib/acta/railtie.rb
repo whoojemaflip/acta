@@ -21,6 +21,15 @@ module Acta
 
     config.acta = ActiveSupport::OrderedOptions.new
 
+    rake_tasks do
+      load File.expand_path("tasks/integrity.rake", __dir__)
+    end
+
+    initializer "acta.integrity", after: :load_config_initializers do |app|
+      settings = app.config.acta.slice(:signing_key, :verification_keys)
+      Acta.configure_integrity(**settings) unless settings.empty?
+    end
+
     initializer "acta.subscriber_path_defaults" do |app|
       cfg = app.config.acta
       cfg.projection_paths = DEFAULT_PROJECTION_PATHS.dup if cfg.projection_paths.nil?

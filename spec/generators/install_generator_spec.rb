@@ -4,6 +4,7 @@ require "rails_helper"
 require "rails/generators"
 require "rails/generators/test_case"
 require "generators/acta/install/install_generator"
+require "generators/acta/integrity/integrity_generator"
 require "fileutils"
 
 RSpec.describe Acta::Generators::InstallGenerator do
@@ -58,5 +59,30 @@ RSpec.describe Acta::Generators::InstallGenerator do
       catalog_migration = Dir["#{destination}/db/catalog_migrate/*_create_acta_events.rb"].first
       expect(catalog_migration).to be_present
     end
+
+    it "also routes integrity upgrades to the selected migrations path" do
+      Acta::Generators::IntegrityGenerator.start([ "--db=catalog" ], destination_root: destination)
+      expect(Dir["#{destination}/db/catalog_migrate/*_add_signature_to_acta_events.rb"].size).to eq(1)
+    end
+  end
+
+  it "upgrades an unsigned database and tolerates replay after a fresh install", :active_record do
+    Acta::Generators::IntegrityGenerator.start([], destination_root: destination)
+    path = Dir["#{destination}/db/migrate/*_add_signature_to_acta_events.rb"].fetch(0)
+    namespace = Module.new
+    load(path, namespace)
+    migration = namespace.const_get(:AddSignatureToActaEvents).new
+    connection = Acta::Record.connection
+    expect(connection.columns(:events).find { |column| column.name == "signature" }.null).to be(true)
+    connection.remove_column(:events, :signature)
+    Acta::Record.reset_column_information
+    Acta.emit(Acta::Event.new, actor: Acta::Actor.new(type: "system"))
+    allow(Acta).to receive(:integrity).and_return(Acta::Integrity::Signer.new(signing_key: OpenSSL::PKey.generate_key("ED25519").private_to_pem))
+    expect { Acta.emit(Acta::Event.new, actor: Acta::Actor.new(type: "system")) }.to raise_error(Acta::ConfigurationError)
+    migration.suppress_messages { 2.times { migration.up } }
+    expect(connection.column_exists?(:events, :signature, :text)).to be(true)
+    expect { migration.down }.to raise_error(ActiveRecord::IrreversibleMigration)
+  ensure
+    Acta::Record.reset_column_information
   end
 end

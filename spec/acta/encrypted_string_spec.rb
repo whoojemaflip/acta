@@ -68,6 +68,18 @@ RSpec.describe Acta::Types::EncryptedString, :active_record do
   end
 
   describe "serialized payload" do
+    it "signs the stored ciphertext once and verifies without decryption" do
+      original = Acta.integrity
+      Acta.configure_integrity(signing_key: OpenSSL::PKey.generate_key("ED25519").private_to_pem)
+      event = event_class.new(user_id: "u_1", access_token: "secret", refresh_token: "token", expires_at: Time.current)
+      expect(event).to receive(:payload_hash).once.and_call_original
+      Acta.emit(event)
+      expect(ActiveRecord::Encryption.encryptor).not_to receive(:decrypt)
+      expect(Acta.verify![:verified]).to eq(1)
+    ensure
+      Acta.instance_variable_set(:@integrity, original)
+    end
+
     it "stores ciphertext, not plaintext" do
       event = event_class.new(
         user_id: "u_1",

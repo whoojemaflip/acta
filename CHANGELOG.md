@@ -10,6 +10,12 @@ breaking changes as the API settles through real-world consumer integration.
 
 ## [Unreleased]
 
+- Add opt-in Ed25519 signatures, independent stream chains, public-key
+  verification and `Acta.rebuild!(verify: true)`. Existing installations
+  can use the [migration and offline backfill tasks](docs/event_integrity.md).
+- Check `if_version` against the stream position used for insertion,
+  inside the PostgreSQL stream lock or SQLite transaction.
+
 ## [0.4.0] — 2026-07-17
 
 Promotes `0.4.0.alpha.1` to stable with no code changes. The alpha's

@@ -51,6 +51,12 @@ module Acta
 
   class MissingActor < Error; end
   class ConfigurationError < Error; end
+  class IntegrityError < Error
+    def initialize(row, reason)
+      super("Event integrity failure id=#{row.id} uuid=#{row.uuid} sequence=#{row.stream_sequence}: #{reason}")
+    end
+  end
+
   class AdapterError < Error; end
 
   class UnknownEventType < Error

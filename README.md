@@ -538,6 +538,30 @@ When embedded, AR instances are **snapshots**: `event.shipping_address.street`
 returns the value at emit time, regardless of later changes. For the
 current row, call `Address.find(event.shipping_address.id)`.
 
+## Event signatures
+
+Acta can sign events at write time and verify them later with public keys.
+Each stream has its own signature chain. Unstreamed events are signed
+individually. Signing is off by default. A new install includes the nullable
+`events.signature` column.
+
+```ruby
+# config/application.rb, inside the application class
+config.acta.signing_key = Rails.application.credentials.acta.fetch(:signing_key)
+```
+
+After adoption, verify a stream or the entire store from a console.
+
+```ruby
+Acta.verify_stream!(type: :book, key: "42")
+Acta.verify!
+```
+
+Use `Acta.rebuild!(verify: true)` to verify before truncating projections.
+For an existing installation, follow the [upgrade and backfill guide](docs/event_integrity.md)
+before enabling writers. It covers the `acta:integrity` generator, key
+rotation, verifying a restored copy and the limits of local verification.
+
 ## Encrypted attributes
 
 Some events carry secrets — OAuth tokens, API keys, password reset
