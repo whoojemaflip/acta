@@ -30,6 +30,29 @@ RSpec.describe Acta::Adapters::Postgres do
     end
   end
 
+  it "round-trips signed event columns across PostgreSQL casts" do
+    original = Acta.integrity
+    stub_const("Acta::EVENT_COLUMNS", Acta::EventColumns.new)
+    ActiveRecord::Base.connection.change_table(:events) do |t|
+      t.string :book_id
+      t.integer :rank
+      t.boolean :hidden
+    end
+    Acta::Record.reset_column_information
+    Acta.event_column :book_id
+    Acta.event_column(:rank) { 0 }
+    Acta.event_column(:hidden) { false }
+    Acta.configure_integrity(signing_key: OpenSSL::PKey.generate_key("ED25519").private_to_pem)
+    2.times { Acta.emit(event_class.new(book_id: "123", new_name: "Book")) }
+    expect(Acta.verify![:verified]).to eq(2)
+    row = Acta::Record.first
+    expect(row).to have_attributes(book_id: "123", rank: 0, hidden: false)
+    row.update_column(:hidden, true)
+    expect { Acta.verify! }.to raise_error(Acta::IntegrityError)
+  ensure
+    Acta.instance_variable_set(:@integrity, original)
+  end
+
   it "auto-detects the Postgres adapter" do
     expect(Acta.adapter).to be_a(Acta::Adapters::Postgres)
   end

@@ -35,7 +35,7 @@ gem "acta"
 
 Tested against Ruby 3.2, 3.3, 3.4 and Rails 7.2, 8.0, 8.1. Pre-1.0 —
 the API is still settling through real-world consumer integration.
-Pin a minor (`"~> 0.2"`) if you need stability across `bundle update`.
+Pin a minor (`"~> 0.5.0"`) if you need stability across `bundle update`.
 
 Generate the events table migration:
 
@@ -537,6 +537,23 @@ end
 When embedded, AR instances are **snapshots**: `event.shipping_address.street`
 returns the value at emit time, regardless of later changes. For the
 current row, call `Address.find(event.shipping_address.id)`.
+
+## Event store hooks
+
+Use `Acta.event_column` to populate application-owned columns from the
+serialized payload. These values participate in event signatures when
+signing is enabled.
+
+```ruby
+Acta.event_column :tenant_id
+Acta.event_column :workspace_id
+Acta.event_column(:schema_version) { 1 }
+```
+
+Set `Acta.event_record_base = ApplicationRecord` to share connection
+routing and use `Acta.around_task` to establish tenant context for
+integrity tasks. See the [hook guide](docs/extension_hooks_plan.md)
+for schema migrations, Rails reloading and signature compatibility.
 
 ## Event signatures
 

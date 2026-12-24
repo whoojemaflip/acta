@@ -10,6 +10,8 @@ require_relative "acta/serializable"
 require_relative "acta/event"
 require_relative "acta/schema"
 require_relative "acta/record"
+require_relative "acta/event_columns"
+require_relative "acta/task_context"
 require_relative "acta/adapters"
 require_relative "acta/integrity"
 require_relative "acta/events_query"
@@ -298,7 +300,7 @@ module Acta
 
   def self.record_attributes_for(event)
     actor = event.actor
-    {
+    EVENT_COLUMNS.populate(
       uuid: event.uuid,
       event_type: event.event_type,
       event_version: event.event_version,
@@ -311,7 +313,7 @@ module Acta
       metadata: (actor.metadata.empty? ? nil : actor.metadata),
       occurred_at: event.occurred_at,
       recorded_at: Time.current
-    }
+    )
   end
   private_class_method :record_attributes_for
 end

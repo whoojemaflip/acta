@@ -15,6 +15,7 @@ module Acta
         raise ArgumentError, "Expected a positive batch size" unless batch_size.is_a?(Integer) && batch_size.positive?
         @signer = Acta.integrity || raise(ConfigurationError, "Configure Acta integrity keys first")
         Integrity.check_schema!
+        EVENT_COLUMNS.check_schema!
         @batch_size = batch_size
         @committed = 0
       end

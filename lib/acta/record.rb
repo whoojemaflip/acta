@@ -14,13 +14,13 @@ module Acta
   # Hosts that need the events table to *share a connection pool* with
   # their own tenant-scoped abstract base (so writes inside a single
   # transaction don't fight across pools on the same SQLite file)
-  # re-parent EventsRecord via `Acta.set_events_record_parent!`:
+  # re-parent EventsRecord via `Acta.event_record_base =`:
   #
   #     # config/initializers/_acta_record_parent.rb
   #     class TenantRecord < ActiveRecord::Base
   #       self.abstract_class = true
   #     end
-  #     Acta.set_events_record_parent!(TenantRecord)
+  #     Acta.event_record_base = TenantRecord
   #     # then call connects_to on TenantRecord — Acta::Record rides along
   #
   # Acta::Record inherits from EventsRecord so any routing applied to
@@ -34,6 +34,10 @@ module Acta
     self.inheritance_column = nil
   end
 
+  def self.event_record_base
+    EventsRecord.superclass
+  end
+
   # Re-parent EventsRecord (and therefore Record) onto a host-supplied
   # abstract class. Must run BEFORE any query against Acta::Record
   # executes — call from a host initializer after the parent class is
@@ -43,8 +47,13 @@ module Acta
   # Use case: per-tenant SQLite sharding where the host wants events
   # and its own tenant-scoped rows in the same connection pool to
   # avoid SQLite write contention on cross-pool transactions.
-  def self.set_events_record_parent!(parent)
-    raise ArgumentError, "parent must be an abstract ActiveRecord class" unless parent.is_a?(Class) && parent < ::ActiveRecord::Base && parent.abstract_class?
+  def self.event_record_base=(parent)
+    unless parent == ::ActiveRecord::Base || (parent.is_a?(Class) && parent < ::ActiveRecord::Base && parent.abstract_class?)
+      raise ArgumentError, "parent must be an abstract ActiveRecord class"
+    end
+    return if parent.equal?(event_record_base)
+
+    reset_adapter! if respond_to?(:reset_adapter!)
 
     Acta.send(:remove_const, :Record)        if Acta.const_defined?(:Record, false)
     Acta.send(:remove_const, :EventsRecord)  if Acta.const_defined?(:EventsRecord, false)
@@ -54,5 +63,11 @@ module Acta
       self.table_name = "events"
       self.inheritance_column = nil
     end)
+  end
+
+  def self.set_events_record_parent!(parent)
+    warn "Acta.set_events_record_parent! is deprecated. Use Acta.event_record_base = parent.", uplevel: 1
+    self.event_record_base = parent
+    Record
   end
 end

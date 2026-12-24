@@ -8,6 +8,9 @@ gem "activerecord",  "~> 8.0.0"
 gem "activesupport", "~> 8.0.0"
 gem "railties",      "~> 8.0.0"
 
+# Active Support 8.0 passes quirks_mode, removed in JSON 3.
+gem "json", "< 3"
+
 group :development, :test do
   gem "irb"
   gem "pg", "~> 1.5"

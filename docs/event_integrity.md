@@ -128,8 +128,9 @@ Version 1 stores `v1.<key_id>.<signature>`. The ID is the lowercase SHA-256
 hex fingerprint of the public key's DER SubjectPublicKeyInfo. The signature
 is unpadded base64url Ed25519 output. The [signed field order](event_integrity_plan.md#2-specify-one-signing-format-and-freeze-test-fixtures)
 includes the version and key ID, stream identity and position, event
-metadata, actor, timestamps, serialized payload and the full prior
-signature string. The first event in each stream and every unstreamed
+metadata, actor, timestamps, serialized payload, populated
+[registered event columns](extension_hooks_plan.md) and the full prior
+signature string. Configure the same column names when verifying a restore. The first event in each stream and every unstreamed
 event use a null predecessor.
 
 The input is compact UTF-8 JSON. Acta sorts object keys recursively,

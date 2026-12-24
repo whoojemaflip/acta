@@ -81,8 +81,12 @@ Share them across live writes, backfill and verification.
 ["acta.event", "v1", key_id,
  uuid, event_type, event_version, stream_type, stream_key, stream_sequence,
  payload, actor_type, actor_id, source, metadata, occurred_at, recorded_at,
- predecessor_signature_or_null]
+ populated_event_columns, predecessor_signature_or_null]
 ```
+
+Always encode `populated_event_columns` as an object, including `{}` when
+empty. Sort registered names and omit only SQL NULL values. See the
+[event store hooks](extension_hooks_plan.md) for schema evolution.
 
 Use the serialized payload once, including ciphertext. Work from persisted
 values before upcasting, constant lookup or decryption. Normalize the

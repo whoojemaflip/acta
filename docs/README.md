@@ -17,6 +17,9 @@ end-to-end code and the trade-offs that come with each choice.
   `Acta.rebuild!` stays faithful across migrations. Covers renames,
   fan-outs, drops, stateful context, and the mid-deploy reactor
   edge case.
+- [**Event store hooks**](extension_hooks_plan.md) — share the application's
+  connection pool, populate and sign additional event columns, and wrap
+  maintenance tasks in a tenant context.
 - [**Event signatures and historical backfill**](event_integrity.md) —
   upgrade an existing database, sign events, rotate keys and verify a
   restored copy independently.

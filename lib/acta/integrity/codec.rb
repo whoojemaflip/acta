@@ -31,7 +31,7 @@ module Acta
           row.actor_type, row.actor_id, row.source,
           json_value(row.new_record? ? row.metadata_for_database : row.metadata_before_type_cast),
           occurred.getutc.iso8601(6), recorded.getutc.iso8601(6),
-          predecessor
+          EVENT_COLUMNS.signed_values(row), predecessor
         ])
       rescue JSON::JSONError, ArgumentError, EncodingError, TypeError, RangeError
         raise IntegrityError.new(row, "cannot encode event"), cause: nil

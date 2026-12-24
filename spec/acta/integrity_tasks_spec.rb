@@ -24,6 +24,21 @@ RSpec.describe "acta:integrity tasks" do
                                   occurred_at: Time.now, recorded_at: Time.now)
       backfill = Rake::Task["acta:integrity:backfill"]
       verify = Rake::Task["acta:integrity:verify"]
+      contexts = []
+      Acta.around_task do |operation, task|
+        abort "Nested task" if Thread.current[:wrapped]
+        contexts << operation
+        Thread.current[:wrapped] = true
+        task.call
+      ensure
+        Thread.current[:wrapped] = false
+      end
+      Acta::Integrity::Scan.prepend(Module.new do
+        def initialize(...)
+          abort "Late wrapper" unless Thread.current[:wrapped]
+          super
+        end
+      end)
       ENV["DRY_RUN"] = "1"
       backfill.invoke
       abort "Unexpected write" if row.reload.signature
@@ -39,6 +54,8 @@ RSpec.describe "acta:integrity tasks" do
       rescue Acta::IntegrityError
         puts "Rejected unsigned event"
       end
+      abort "Wrong task context" unless contexts == %i[backfill backfill verify verify]
+      abort "Leaked context" if Thread.current[:wrapped]
     RUBY
     Dir.mktmpdir do |root|
       env = { "HOST_ROOT" => root, "DATABASE_URL" => "sqlite3::memory:" }

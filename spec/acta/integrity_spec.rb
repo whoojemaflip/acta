@@ -50,7 +50,7 @@ RSpec.describe Acta::Integrity, :active_record do
     id = "06e3fd8fda29bb60ab59557de61edb0aecdb231134be30e75b455f8e1b792fa9"
     expected = %(["acta.event","v1","#{id}","abc","Article",1,null,null,null,) +
                %({"a":[{"b":0.25,"x":"λ"},null],"z":4611686018427387904},null,"7",null,null,) +
-               %("2026-01-02T03:04:05.123456Z","2026-01-02T03:04:05.123456Z",null])
+               %("2026-01-02T03:04:05.123456Z","2026-01-02T03:04:05.123456Z",{},null])
     expect(Acta::Integrity::Codec.message(row, id, nil)).to eq(expected)
     row.signature = signer.sign(row, nil)
     expect(row.signature).to eq("v1.#{id}.#{Base64.urlsafe_encode64(test_key.sign(nil, expected), padding: false)}")

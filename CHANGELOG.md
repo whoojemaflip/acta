@@ -10,6 +10,14 @@ breaking changes as the API settles through real-world consumer integration.
 
 ## [Unreleased]
 
+### 0.5.0
+
+- Populate application-owned event columns with `Acta.event_column`.
+  The v1 signature includes all populated registered columns. This revises
+  the unreleased prototype format. Prototype signatures are incompatible.
+- Add `Acta.around_task` for tenant-aware integrity tasks and
+  `Acta.event_record_base=` for shared connection routing. Deprecate
+  `Acta.set_events_record_parent!` in favour of the new setter.
 - Add opt-in Ed25519 signatures, independent stream chains, public-key
   verification and `Acta.rebuild!(verify: true)`. Existing installations
   can use the [migration and offline backfill tasks](docs/event_integrity.md).

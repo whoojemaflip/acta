@@ -4,7 +4,7 @@ namespace :acta do
   namespace :integrity do
     desc "Verify all event signatures and stream sequences"
     task verify: :environment do
-      counts = Acta.verify!
+      counts = Acta::TASK_CONTEXT.run(:verify) { Acta.verify! }
       puts "Verified #{counts[:verified]} events"
     end
 
@@ -12,8 +12,11 @@ namespace :acta do
     task backfill: :environment do
       dry_run = ENV.key?("DRY_RUN")
       abort "Use DRY_RUN=1 or omit DRY_RUN" if dry_run && ENV["DRY_RUN"] != "1"
-      scan = Acta::Integrity::Scan.new
-      counts = scan.backfill!(dry_run:)
+      scan = nil
+      counts = Acta::TASK_CONTEXT.run(:backfill) do
+        scan = Acta::Integrity::Scan.new
+        scan.backfill!(dry_run:)
+      end
       label = dry_run ? "would sign" : "signed"
       puts "Scanned #{counts[:scanned]}, already verified #{counts[:verified]}, #{label} #{counts[:unsigned]}"
     rescue StandardError
