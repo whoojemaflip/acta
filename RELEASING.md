@@ -29,16 +29,24 @@ git tag vX.Y.Z → push tag → .github/workflows/release.yml
    ```
 
 5. **Watch the workflow.** Actions tab → Release → in-flight run.
-   Takes ~2 min. If it goes red, fix forward: revert the version bump
-   commit, push that, then re-do steps 1-4 with the next patch number
-   (X.Y.Z+1) — tags are immutable once a release has used them, even
-   if the publish failed.
+   If the runner fails before publication, check RubyGems and the
+   release log. Keep the original tag immutable. If the tagged gem
+   itself is correct, fix the workflow on main and retry that existing,
+   unpublished tag through the same test and publishing jobs.
+
+   ```bash
+   gh workflow run release.yml --ref main -f tag=vX.Y.Z
+   ```
+
+   The retry requires a tagged commit reachable from main with a matching
+   gem version. If the gem contents need changes, use the next patch
+   version. If RubyGems already has the gem, finish any missing GitHub
+   release notes separately.
 
 6. **Verify.** Once green:
    - https://rubygems.org/gems/acta should show the new version
    - `gem info acta -r` from any machine should resolve it
-   - The Releases page on GitHub should have the tag entry (the workflow
-     creates it from `release-gem@v1`)
+   - The Releases page on GitHub should have the tag entry and changelog notes.
 
 ## Choosing the version number
 
