@@ -33,7 +33,7 @@ Adapters: SQLite and Postgres, both first-class.
 gem "acta"
 ```
 
-Tested against Ruby 3.2, 3.3, 3.4 and Rails 7.2, 8.0, 8.1. Pre-1.0 —
+Tested against Ruby 3.2, 3.3, 3.4 and 4.0 with Rails 7.2, 8.0 and 8.1. Pre-1.0 —
 the API is still settling through real-world consumer integration.
 Pin a minor (`"~> 0.5.0"`) if you need stability across `bundle update`.
 
