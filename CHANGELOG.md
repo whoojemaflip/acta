@@ -10,7 +10,7 @@ breaking changes as the API settles through real-world consumer integration.
 
 ## [Unreleased]
 
-### 0.5.0
+## [0.5.0] — 2026-12-24
 
 - Populate application-owned event columns with `Acta.event_column`.
   The v1 signature includes all populated registered columns. This revises
@@ -23,6 +23,7 @@ breaking changes as the API settles through real-world consumer integration.
   can use the [migration and offline backfill tasks](docs/event_integrity.md).
 - Check `if_version` against the stream position used for insertion,
   inside the PostgreSQL stream lock or SQLite transaction.
+- Add Ruby 4.0 to the test matrix for Rails 7.2, 8.0 and 8.1.
 
 ## [0.4.0] — 2026-07-17
 
